@@ -1,0 +1,19 @@
+{
+  "invalidCredentials": {
+    "username": "InvalidUser",
+    "password": "WrongPassword123"
+  },
+  "lockedOrUnknownCredentials": {
+    "username": "Admin",
+    "password": "IncorrectPassword1"
+  },
+  "injectionCredentials": {
+    "username": "' OR '1'='1",
+    "password": "anything"
+  },
+  "expectedMessages": {
+    "invalidCredentials": "Invalid credentials",
+    "requiredField": "Required",
+    "dashboardHeading": "Dashboard"
+  }
+}
