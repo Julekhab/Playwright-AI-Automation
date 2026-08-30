@@ -36,19 +36,28 @@ docs/                      # TEST_PLAN.md, TEST_CASES.md
 ```
 
 ## Fixture dependency chain
-Fixtures declare their prerequisites, so a spec asks only for the deepest page
-it needs and Playwright resolves the rest:
+Every page fixture declares `loginPage` explicitly, so each states its own
+authentication prerequisite rather than inheriting it invisibly:
 
 ```
 page -> loginPage -> dashboardPage -> adminPage
                                    -> pimPage
 ```
 
-- `loginPage` — unauthenticated, already navigated to the login page.
+- `loginPage` — unauthenticated, already navigated to the login page. Root of
+  the chain.
 - `dashboardPage` — **depends on `loginPage`** and performs the login, so every
   module spec starts authenticated without repeating login steps.
-- `adminPage` / `pimPage` — depend on `dashboardPage` and navigate via the side
-  menu.
+- `adminPage` / `pimPage` — depend on **both `loginPage` and `dashboardPage`**,
+  then navigate via the side menu.
+
+Re-declaring `loginPage` in the module fixtures is free: Playwright
+instantiates each fixture once per test and caches it, so all of them resolve
+to the same `LoginPage` instance and only one login is ever performed.
+
+Because a fixture parameter list is declarative, `tests/fixtures/**` is linted
+with `no-unused-vars: { args: 'none' }` — naming a dependency you never read is
+how a fixture states a prerequisite, not a mistake to fix by faking usage.
 
 Because `dashboardPage` authenticates, a spec that needs an *unauthenticated*
 page must depend on `loginPage` only. Requesting `dashboardPage` in a negative

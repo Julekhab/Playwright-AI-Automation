@@ -33,4 +33,11 @@ module.exports = [
     files: ['scripts/**/*.js'],
     rules: { 'no-console': 'off' },
   },
+  {
+    // A Playwright fixture's parameter list is declarative: naming a dependency
+    // is how a fixture states a prerequisite and orders setup, even when it
+    // never reads that fixture's value. Unused *locals* are still reported.
+    files: ['tests/fixtures/**/*.js'],
+    rules: { 'no-unused-vars': ['warn', { args: 'none' }] },
+  },
 ];

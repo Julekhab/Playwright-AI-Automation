@@ -60,17 +60,23 @@ docs/                       # TEST_PLAN.md, TEST_CASES.md
 ```
 
 ## Fixture dependency chain
-Fixtures declare their prerequisites, so a spec asks only for the deepest page
-object it needs and Playwright resolves everything above it:
+Every page fixture declares `loginPage` explicitly, so each one states its own
+authentication prerequisite rather than inheriting it invisibly through another
+fixture:
 
 ```
 page -> loginPage -> dashboardPage -> adminPage
                                    -> pimPage
 ```
 
-`dashboardPage` depends on `loginPage` and performs the authentication, so every
-module spec starts from a logged-in session without repeating login steps.
-Specs never construct a page object themselves.
+`dashboardPage` consumes `loginPage` to perform the login; `adminPage` and
+`pimPage` re-declare it so the requirement is visible at their own definition.
+Playwright instantiates each fixture once per test and caches it, so
+re-declaring `loginPage` costs nothing and never logs in twice — verified by
+counting auth requests during an Admin test.
+
+A spec therefore asks only for the deepest page object it needs, and never
+constructs a page object itself.
 
 ## Test data (Excel)
 `tests/data/testData.xlsx` is the data-driven source of truth. Each sheet drives
