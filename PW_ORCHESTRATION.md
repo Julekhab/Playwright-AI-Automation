@@ -120,10 +120,21 @@ Valid login credentials are the one exception: they come from `.env` via
 `config/environment.js`, so real credentials are never committed.
 
 ## Configuration
-`config/environment.js` is the single source of truth for `BASE_URL` and
-every route path. `playwright.config.js` imports `environment.baseUrl` from it
-rather than reading `process.env` itself, so the URL and its fallback are
-defined in exactly one place.
+`config/environment.js` is the **single source of truth** for `BASE_URL` and
+every route path. It is the only file that reads `process.env.BASE_URL` or
+defines the fallback; everything else derives from it:
+
+| Consumer | How it gets the URL |
+|---|---|
+| `playwright.config.js` | imports `environment.baseUrl` → `use.baseURL` |
+| Page objects | `urlFor('login')`, `urlFor('admin')`, … |
+| `npm run codegen` | `scripts/codegen.js` calls `urlFor(<route>)` |
+
+So `BASE_URL=https://staging.example.com npm test` (or `npm run codegen`)
+repoints the whole suite, with no second place to update.
+
+Route paths live in the same file's `routes` map, so a module's URL is also
+defined once and referenced by name rather than repeated as a string.
 
 ## Playwright CLI & MCP agent
 - **CLI:** `@playwright/test` is a local devDependency — run it via

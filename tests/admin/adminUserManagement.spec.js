@@ -78,11 +78,12 @@ test.describe('Admin - User Management', () => {
     adminPage,
   }) => {
     await expect(adminPage.tableRows.first()).toBeVisible();
+    // Polled: the banner renders after the rows, so read it only once it has.
+    await expect.poll(() => adminPage.getReportedRecordCount()).toBeGreaterThan(0);
 
     const reportedCount = await adminPage.getReportedRecordCount();
     const renderedRows = await adminPage.tableRows.count();
 
-    expect(reportedCount).toBeGreaterThan(0);
     // A single page never shows more rows than the total the banner reports.
     expect(renderedRows).toBeLessThanOrEqual(reportedCount);
   });

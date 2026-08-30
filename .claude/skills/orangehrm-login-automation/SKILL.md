@@ -127,7 +127,10 @@ login test would log in before the test body runs.
 - `npm run test:login` / `test:admin` / `test:pim`
 - `npm run data:generate` — rebuild the workbook
 - `npm run report` — open the last HTML report
-- `npx playwright codegen <url>` — record selectors for a new page
+- `npm run codegen` — record selectors against the login page; pass a route name
+  to start elsewhere (`npm run codegen -- admin`), or `-- --dry-run` to print
+  the target URL. Use this rather than `npx playwright codegen <url>` so the
+  target follows `BASE_URL` instead of being pinned to the public demo.
 
 ## Playwright CLI & MCP agent
 `@playwright/test` and `@playwright/mcp` are local devDependencies; always

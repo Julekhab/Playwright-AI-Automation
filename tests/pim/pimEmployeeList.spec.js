@@ -40,7 +40,7 @@ test.describe('PIM - Employee List', () => {
       }
 
       await expect(pimPage.tableRows.first()).toBeVisible();
-      expect(await pimPage.getReportedRecordCount()).toBeGreaterThan(0);
+      await expect.poll(() => pimPage.getReportedRecordCount()).toBeGreaterThan(0);
     });
   });
 
@@ -48,6 +48,9 @@ test.describe('PIM - Employee List', () => {
     pimPage,
   }) => {
     await expect(pimPage.tableRows.first()).toBeVisible();
+    // Polled: the "(N) Records Found" banner renders after the rows do, so a
+    // one-shot read here can capture a stale or absent count.
+    await expect.poll(() => pimPage.getReportedRecordCount()).toBeGreaterThan(0);
     const initialCount = await pimPage.getReportedRecordCount();
 
     await pimPage.searchByEmployeeId(testInputs.pimNonExistentEmployeeId);
@@ -57,6 +60,6 @@ test.describe('PIM - Employee List', () => {
 
     await expect(pimPage.employeeIdFilter).toHaveValue('');
     await expect(pimPage.tableRows.first()).toBeVisible();
-    expect(await pimPage.getReportedRecordCount()).toBe(initialCount);
+    await expect.poll(() => pimPage.getReportedRecordCount()).toBe(initialCount);
   });
 });
