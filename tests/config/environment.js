@@ -3,19 +3,27 @@ const dotenv = require('dotenv');
 dotenv.config();
 
 /**
- * Centralized environment configuration.
- * Every environment-dependent value (URLs, credentials) is read here once,
- * so no other file talks to `process.env` directly.
+ * Single source of truth for environment configuration.
+ *
+ * `playwright.config.js` imports `environment.baseUrl` from here rather than
+ * reading `process.env.BASE_URL` itself, so the URL and its default are
+ * defined in exactly one place.
  */
 const environment = {
   baseUrl: process.env.BASE_URL || 'https://opensource-demo.orangehrmlive.com',
-  loginPath: '/web/index.php/auth/login',
-  dashboardPath: '/web/index.php/dashboard/index',
   validUsername: process.env.VALID_USERNAME || 'Admin',
   validPassword: process.env.VALID_PASSWORD || 'admin123',
 };
 
-const getLoginUrl = () => `${environment.baseUrl}${environment.loginPath}`;
-const getDashboardUrl = () => `${environment.baseUrl}${environment.dashboardPath}`;
+/** Route paths for every module the suite covers. */
+const routes = {
+  login: '/web/index.php/auth/login',
+  dashboard: '/web/index.php/dashboard/index',
+  admin: '/web/index.php/admin/viewSystemUsers',
+  pim: '/web/index.php/pim/viewEmployeeList',
+  passwordReset: '/web/index.php/auth/requestPasswordResetCode',
+};
 
-module.exports = { environment, getLoginUrl, getDashboardUrl };
+const urlFor = (route) => `${environment.baseUrl}${routes[route]}`;
+
+module.exports = { environment, routes, urlFor };

@@ -1,9 +1,8 @@
 const { BasePage } = require('./basePage');
-const { getLoginUrl } = require('../config/environment');
+const { urlFor } = require('../config/environment');
 
 /**
  * Page object for the OrangeHRM login page.
- * https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
  */
 class LoginPage extends BasePage {
   /** @param {import('@playwright/test').Page} page */
@@ -19,7 +18,7 @@ class LoginPage extends BasePage {
   }
 
   async open() {
-    await this.goto(getLoginUrl());
+    await this.goto(urlFor('login'));
   }
 
   async fillUsername(username) {
@@ -46,12 +45,17 @@ class LoginPage extends BasePage {
     return (text || '').trim();
   }
 
-  requiredFieldMessagesLocator() {
-    return this.requiredFieldMessages;
-  }
-
   async getPasswordInputType() {
     return this.passwordInput.getAttribute('type');
+  }
+
+  /**
+   * True once the branding image has actually loaded. `toBeVisible()` is not
+   * reliable here: the element is in the DOM immediately but has a zero-size
+   * box until the image decodes, which reads as hidden.
+   */
+  async isLogoLoaded() {
+    return this.orangehrmLogo.evaluate((img) => img.complete && img.naturalWidth > 0);
   }
 }
 

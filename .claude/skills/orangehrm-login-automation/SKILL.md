@@ -1,97 +1,134 @@
 ---
 name: orangehrm-login-automation
-description: Use when writing, extending, or debugging Playwright tests for the OrangeHRM demo app (opensource-demo.orangehrmlive.com) in this repo — covers the Page Object Model conventions, fixtures, JSON test data, and how to run/inspect tests via the Playwright CLI and MCP agent.
+description: Use when writing, extending, or debugging Playwright tests for the OrangeHRM demo app (opensource-demo.orangehrmlive.com) in this repo — covers the Page Object Model conventions, the fixture dependency chain, Excel-driven test data, and how to run/inspect tests via the Playwright CLI and MCP agent.
 ---
 
-# OrangeHRM Login Automation
+# OrangeHRM Automation
 
-This skill documents how this repository's Playwright + JavaScript framework is
-organized, so new tests and page objects are added consistently instead of ad hoc.
+How this repository's Playwright + JavaScript framework is organized, so new
+tests and page objects are added consistently instead of ad hoc.
 
 ## Application under test
-- URL: `https://opensource-demo.orangehrmlive.com/web/index.php/auth/login`
-- Public demo credentials default to `Admin` / `admin123` (overridable via `.env`,
-  see `.env.example`).
+- Base URL: `https://opensource-demo.orangehrmlive.com`
+- Modules covered: Login, Admin › User Management, PIM › Employee List.
+- Public demo credentials default to `Admin` / `admin123` (overridable via
+  `.env`, see `.env.example`).
 
 ## Project layout
-Everything lives under `tests/` — there is no separate `src/`.
+Everything lives under `tests/` — there is intentionally no `src/`. Page classes
+are still separated from specifications: pages in `tests/pages`, specs in
+`tests/<module>/`.
+
 ```
 tests/
-  config/environment.js   # single source of env vars (baseUrl, credentials, paths)
-  data/loginData.json     # data-driven test data (negative creds, expected copy)
-  data/loginData.js       # loader: merges loginData.json + env-sourced valid creds
-  pages/                  # Page Object Model classes (one class per page)
-  fixtures/testFixtures.js# orchestration: wires page objects into `test`
-  login/login.spec.js     # spec files, grouped by feature folder
-docs/
-  TEST_PLAN.md            # scope, approach, environment, entry/exit criteria
-  TEST_CASES.md           # traceable test case table (TC_LOGIN_xx)
+  config/environment.js    # single source of truth for env + route paths
+  data/testData.xlsx       # data-driven source of truth (edit in Excel)
+  data/excelReader.js      # sync sheet reader
+  data/testData.js         # typed accessors over the sheets
+  pages/                   # page objects — no spec logic here
+    basePage.js            #   shared navigation + label-based field helpers
+    moduleListPage.js      #   shared "searchable record list" behavior
+    loginPage.js dashboardPage.js adminPage.js pimPage.js
+  fixtures/testFixtures.js # orchestration: the fixture dependency chain
+  login/ admin/ pim/       # specs only
+scripts/generateTestData.js# regenerates testData.xlsx
+docs/                      # TEST_PLAN.md, TEST_CASES.md
 ```
 
+## Fixture dependency chain
+Fixtures declare their prerequisites, so a spec asks only for the deepest page
+it needs and Playwright resolves the rest:
+
+```
+page -> loginPage -> dashboardPage -> adminPage
+                                   -> pimPage
+```
+
+- `loginPage` — unauthenticated, already navigated to the login page.
+- `dashboardPage` — **depends on `loginPage`** and performs the login, so every
+  module spec starts authenticated without repeating login steps.
+- `adminPage` / `pimPage` — depend on `dashboardPage` and navigate via the side
+  menu.
+
+Because `dashboardPage` authenticates, a spec that needs an *unauthenticated*
+page must depend on `loginPage` only. Requesting `dashboardPage` in a negative
+login test would log in before the test body runs.
+
 ## Conventions (must follow)
-- **camelCase** for all variables, functions, and file names (`loginPage.js`,
-  `fillUsername()`). Classes stay PascalCase (`LoginPage`). Enforced by
-  `eslint.config.js`'s `camelcase` rule — run `npm run lint`.
-- **Plain JavaScript, CommonJS**: use `require`/`module.exports` everywhere (matches
-  `"type": "commonjs"` in `package.json`) — don't mix in ESM `import`/`export`.
-- **DRY / Page Object Model**: every page's locators and actions live in one class
-  under `tests/pages`, extending `BasePage` for shared behavior (`goto`, URL waits).
-  Specs never contain raw selectors — always go through a page-object property/method.
-- **Data-driven, no hard-coded literals in specs**: negative credentials and expected
-  copy live in `tests/data/loginData.json`; the one environment-varying value (valid
-  login credentials) comes from `.env` via `tests/config/environment.js`, merged in
-  `tests/data/loginData.js`. Add new data by extending the JSON file, not the spec.
-- **Fixtures over manual instantiation**: specs import `test`/`expect` from
-  `../fixtures/testFixtures`, which auto-injects `loginPage` (already navigated) and
-  `dashboardPage`. Add new pages as fixtures there when you add a new page object.
-- **Traceability**: every automated test title is prefixed with its `TC_LOGIN_xx`
-  ID from `docs/TEST_CASES.md`. Adding a test case to that doc without an
-  automated counterpart should be flagged as a gap.
+- **camelCase** for variables, functions and file names (`loginPage.js`,
+  `fillUsername()`); classes stay PascalCase. Enforced by the `camelcase` rule
+  in `eslint.config.js`.
+- **Plain JavaScript, CommonJS** (`require`/`module.exports`) — no ESM.
+- **Specs never contain raw selectors and never construct a page object.**
+  Locators belong to a page class; instantiation belongs to a fixture.
+- **Address OrangeHRM form fields by their visible label**, via
+  `BasePage.inputByLabel()` / `dropdownByLabel()` / `selectDropdownOption()`.
+  The inputs have no stable id or placeholder, so never hand-roll a
+  `.oxd-input-group` traversal in a page class.
+- **Put shared list behavior in `ModuleListPage`.** Admin and PIM are the same
+  search-and-table widget; a new list module should extend it and add only its
+  own filters.
+- **Data-driven**: fixed data lives in `testData.xlsx`. To add a scenario, add a
+  row (and its `testCaseId`) — do not add literals to a spec.
+- **Traceability**: every test title is prefixed with its `TC_*` ID from
+  `docs/TEST_CASES.md`. IDs must be unique across static and data-driven tests
+  in the same module.
+
+## Working with the Excel test data
+- Sheets: `LoginNegative`, `AdminUserSearch`, `PimEmployeeSearch`,
+  `ExpectedMessages` (a key/value sheet).
+- Read synchronously via `tests/data/excelReader.js` — Playwright collects tests
+  synchronously, so data-driven `test()` generation cannot await an async read.
+  This is why the project uses SheetJS rather than the async-only ExcelJS.
+- SheetJS is installed from the official CDN tarball
+  (`https://cdn.sheetjs.com/...`), not from npm — the npm-hosted `xlsx@0.18.5`
+  carries prototype-pollution and ReDoS advisories.
+- The workbook is a binary file and diffs poorly, so the authoring source is
+  `scripts/generateTestData.js`. Edit that and run `npm run data:generate`, or
+  edit the workbook directly in Excel and mirror the change back into the script.
 
 ## Adding a new test
-1. Add/extend the test case row in `docs/TEST_CASES.md` (ID, steps, expected result).
-2. If a new page is involved, create `tests/pages/<name>Page.js` extending `BasePage`,
-   then register it as a fixture in `tests/fixtures/testFixtures.js`.
-3. Add any new data to `tests/data/loginData.json` (or a new `<feature>Data.json`).
-4. Write the spec in the matching `tests/<feature>/` folder, importing from
+1. Add the case to `docs/TEST_CASES.md` with a unique ID.
+2. If a new page is involved, add `tests/pages/<name>Page.js` (extend
+   `ModuleListPage` for a list screen, otherwise `BasePage`), then register a
+   fixture in `tests/fixtures/testFixtures.js` declaring its prerequisite.
+3. Add data rows to `scripts/generateTestData.js` and run `npm run data:generate`.
+4. Write the spec in `tests/<module>/`, importing `test`/`expect` from
    `../fixtures/testFixtures`.
-5. Run `npm run lint && npm test` before considering it done.
+5. Run `npm run lint && npm test`.
 
-## Running tests
-- `npm test` — headless, all browsers (chromium/firefox/webkit).
-- `npm run test:headed` / `npm run test:ui` / `npm run test:debug` — interactive modes.
-- `npm run test:login` — just the login suite.
-- `npm run report` — open the last HTML report.
+## Commands
+- `npm test` / `test:headed` / `test:ui` / `test:debug`
+- `npm run test:login` / `test:admin` / `test:pim`
+- `npm run data:generate` — rebuild the workbook
+- `npm run report` — open the last HTML report
+- `npx playwright codegen <url>` — record selectors for a new page
 
-## Playwright CLI
-`@playwright/test` is a local devDependency (v1.62.1) — always invoke it via `npx
-playwright <command>` (or the `npm run` scripts above) so the pinned local version is
-used, not a global install. Useful ad hoc commands:
-- `npx playwright codegen <url>` — record a new page's selectors interactively.
-- `npx playwright show-report` — open the last HTML report.
+## Playwright CLI & MCP agent
+`@playwright/test` and `@playwright/mcp` are local devDependencies; always
+invoke the CLI via `npx playwright <command>` so the pinned version is used.
+`.mcp.json` registers a Playwright MCP server, letting an MCP-enabled agent
+drive a real browser to confirm selectors before writing a page object. The
+generator agent uses a *seed file* to set up a page; if one is needed it will be
+created automatically, so no placeholder spec is kept in the repo.
 
-## Using the Playwright MCP agent
-`@playwright/mcp` is installed as a local devDependency and registered in this
-repo's `.mcp.json`, letting an MCP-enabled agent drive a real browser (navigate,
-click, fill, snapshot the accessibility tree) directly in chat — useful for
-exploring the app before writing a page object, or for reproducing a failing test
-interactively.
-- It starts automatically for MCP-enabled clients that read `.mcp.json` in this
-  project.
-- Typical use: ask to "navigate to the login page and list the form fields" to
-  confirm selectors before hardcoding them into a page object.
-- Run it standalone with `npm run mcp` (binary: `playwright-mcp`) if you need to
-  point another MCP client at it manually.
-
-## Common pitfalls specific to this app
+## Gotchas specific to this app
 - The login error banner (`.oxd-alert-content-text`) reads exactly
-  `"Invalid credentials"` — match it verbatim (see `expectedMessages` in
-  `tests/data/loginData.json`).
+  `"Invalid credentials"`.
 - Required-field messages (`.oxd-input-field-error-message`) render
-  **asynchronously** after submit. Always assert with a retrying web-first
-  assertion — `expect(locator).toHaveCount(n)` — never a one-shot `.count()` call,
-  or the test races the UI and flakes. Submitting a fully empty form yields
-  **two** messages, not one.
-- After a successful login, wait for the URL to contain
-  `/web/index.php/dashboard/index` before asserting on dashboard content — the
-  SPA renders after a redirect.
+  **asynchronously**. Assert with a retrying assertion —
+  `expect(locator).toHaveCount(n)` — never a one-shot `.count()`. An empty form
+  yields **two** messages.
+- **Search results refresh asynchronously and the previous result set stays
+  visible in the meantime**, so "rows are visible" can pass against stale data.
+  `ModuleListPage.search()`/`reset()` call `waitForResults()` for this reason;
+  for assertions derived from row content, also use `expect.poll`.
+- The topbar breadcrumb renders **two** `h6` elements — use
+  `.oxd-topbar-header-breadcrumb-module` and `-level`, not
+  `.oxd-topbar-header-breadcrumb h6` (strict-mode violation on Admin).
+- Table headers include the sort control's "Ascending"/"Descending" text in
+  their text content; `getColumnHeaderTexts()` strips it.
+- The login branding image is in the DOM before it decodes, so `toBeVisible()`
+  is flaky on it. Use `LoginPage.isLogoLoaded()`.
+- After a successful login, wait for the URL to contain `routes.dashboard`
+  before asserting on dashboard content.

@@ -1,10 +1,13 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test');
-const dotenv = require('dotenv');
-
-dotenv.config();
+const { environment } = require('./tests/config/environment');
 
 /**
+ * `baseUrl` (and the `dotenv` load behind it) comes from
+ * tests/config/environment.js — the single source of truth. This file
+ * deliberately does not read `process.env.BASE_URL` itself, so the URL and its
+ * fallback are defined in exactly one place.
+ *
  * @see https://playwright.dev/docs/test-configuration
  */
 module.exports = defineConfig({
@@ -16,7 +19,7 @@ module.exports = defineConfig({
   reporter: [['html', { open: 'never' }], ['list']],
 
   use: {
-    baseURL: process.env.BASE_URL || 'https://opensource-demo.orangehrmlive.com',
+    baseURL: environment.baseUrl,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

@@ -1,0 +1,82 @@
+const { test, expect } = require('../fixtures/testFixtures');
+const { adminSearchScenarios, expectedMessages } = require('../data/testData');
+const { routes } = require('../config/environment');
+
+test.describe('Admin - User Management', () => {
+  test('TC_ADMIN_01 - admin module loads from the dashboard side menu', async ({ adminPage }) => {
+    await expect(adminPage.topbarHeading).toHaveText(expectedMessages.adminHeading);
+    await expect(adminPage.topbarSubHeading).toHaveText('User Management');
+    expect(await adminPage.getCurrentUrl()).toContain(routes.admin);
+  });
+
+  test('TC_ADMIN_02 - search filters and results table are rendered', async ({ adminPage }) => {
+    await expect(adminPage.usernameFilter).toBeVisible();
+    await expect(adminPage.searchButton).toBeVisible();
+    await expect(adminPage.resetButton).toBeVisible();
+    await expect(adminPage.tableRows.first()).toBeVisible();
+  });
+
+  test('TC_ADMIN_03 - system users table exposes the expected columns', async ({ adminPage }) => {
+    await expect(adminPage.tableRows.first()).toBeVisible();
+    const headers = await adminPage.getColumnHeaderTexts();
+
+    expect(headers).toEqual(
+      expect.arrayContaining(['Username', 'User Role', 'Employee Name', 'Status'])
+    );
+  });
+
+  // Data-driven from the AdminUserSearch sheet of tests/data/testData.xlsx.
+  adminSearchScenarios.forEach((scenario) => {
+    test(`${scenario.testCaseId} - ${scenario.scenario}`, async ({ adminPage }) => {
+      await adminPage.searchByUsername(scenario.username);
+
+      if (scenario.expectedOutcome === 'none') {
+        await expect(adminPage.noRecordsMessage).toBeVisible();
+        await expect(adminPage.tableRows).toHaveCount(0);
+        return;
+      }
+
+      await expect(adminPage.tableRows.first()).toBeVisible();
+      const usernames = await adminPage.getUsernameColumnTexts();
+      expect(usernames.some((username) => username.includes(scenario.username))).toBe(true);
+    });
+  });
+
+  test('TC_ADMIN_06 - filtering by user role returns only that role', async ({ adminPage }) => {
+    await adminPage.filterByUserRole('Admin');
+    await adminPage.search();
+
+    await expect(adminPage.tableRows.first()).toBeVisible();
+
+    // Polled so the check retries until the filtered result set has replaced
+    // the unfiltered one, rather than reading a half-updated table once.
+    await expect
+      .poll(async () => {
+        const roles = await adminPage.getUserRoleColumnTexts();
+        return roles.length > 0 && roles.every((role) => role === 'Admin');
+      })
+      .toBe(true);
+  });
+
+  test('TC_ADMIN_07 - reset clears the username filter', async ({ adminPage }) => {
+    await adminPage.filterByUsername('SomeUserToClear');
+    await expect(adminPage.usernameFilter).toHaveValue('SomeUserToClear');
+
+    await adminPage.reset();
+
+    await expect(adminPage.usernameFilter).toHaveValue('');
+  });
+
+  test('TC_ADMIN_08 - reported record count is consistent with the rendered rows', async ({
+    adminPage,
+  }) => {
+    await expect(adminPage.tableRows.first()).toBeVisible();
+
+    const reportedCount = await adminPage.getReportedRecordCount();
+    const renderedRows = await adminPage.tableRows.count();
+
+    expect(reportedCount).toBeGreaterThan(0);
+    // A single page never shows more rows than the total the banner reports.
+    expect(renderedRows).toBeLessThanOrEqual(reportedCount);
+  });
+});

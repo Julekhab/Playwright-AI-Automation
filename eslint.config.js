@@ -2,7 +2,7 @@ const prettierConfig = require('eslint-config-prettier');
 
 module.exports = [
   {
-    ignores: ['node_modules', 'playwright-report', 'test-results', '**/*.json'],
+    ignores: ['node_modules', 'playwright-report', 'test-results', '**/*.json', '**/*.xlsx'],
   },
   {
     files: ['**/*.js'],
@@ -27,4 +27,10 @@ module.exports = [
     },
   },
   prettierConfig,
+  {
+    // Must come last so it overrides the general block: the data generator is a
+    // CLI script, so its progress output is intentional.
+    files: ['scripts/**/*.js'],
+    rules: { 'no-console': 'off' },
+  },
 ];

@@ -1,10 +1,11 @@
-# PW Orchestration — OrangeHRM Login Automation
+# PW Orchestration — OrangeHRM Automation
 
 Playwright + JavaScript end-to-end test framework for the OrangeHRM demo
-application's login flow, built with a Page Object Model, orchestrated
-fixtures, and data-driven JSON test data.
+application, built with a Page Object Model, an orchestrated fixture dependency
+chain, and Excel-driven test data.
 
-- **App under test:** https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
+- **App under test:** https://opensource-demo.orangehrmlive.com
+- **Modules covered:** Login, Admin › User Management, PIM › Employee List
 - **Test plan:** [docs/TEST_PLAN.md](docs/TEST_PLAN.md)
 - **Test cases:** [docs/TEST_CASES.md](docs/TEST_CASES.md)
 - **Framework conventions:** [.claude/skills/orangehrm-login-automation/SKILL.md](.claude/skills/orangehrm-login-automation/SKILL.md)
@@ -18,11 +19,18 @@ cp .env.example .env   # adjust credentials/URL if needed
 
 ## Run tests
 ```bash
-npm test              # all browsers, headless
+npm test              # all modules, all browsers, headless
+npm run test:login    # login suite only
+npm run test:admin    # admin suite only
+npm run test:pim      # pim suite only
 npm run test:headed   # headed mode
 npm run test:ui       # Playwright UI mode
-npm run test:login    # login suite only
 npm run report        # open the last HTML report
+```
+
+Run a single case by its ID:
+```bash
+npx playwright test --project=chromium -g "TC_ADMIN_06"
 ```
 
 ## Quality checks
@@ -32,27 +40,74 @@ npm run format
 ```
 
 ## Project structure
+Everything lives under `tests/`, with page classes kept separate from the
+specifications that use them.
+
 ```
 tests/
-  config/environment.js   # environment configuration (base URL, credentials)
-  data/loginData.json     # data-driven test data (negative creds, expected copy)
-  data/loginData.js       # merges loginData.json with env-sourced valid credentials
-  pages/                  # Page Object Model classes (basePage, loginPage, dashboardPage)
-  fixtures/testFixtures.js# orchestration: wires page objects into `test`
-  login/login.spec.js     # automated login test suite (TC_LOGIN_01..11)
-docs/
-  TEST_PLAN.md
-  TEST_CASES.md
-.mcp.json                 # Playwright MCP agent registration
+  config/environment.js     # single source of truth for env vars + route paths
+  data/testData.xlsx        # data-driven test data (edit in Excel)
+  data/excelReader.js       # synchronous sheet reader
+  data/testData.js          # accessors over the sheets
+  pages/                    # page objects only
+    basePage.js             #   navigation + label-based field helpers
+    moduleListPage.js       #   shared search/table behavior for list screens
+    loginPage.js  dashboardPage.js  adminPage.js  pimPage.js
+  fixtures/testFixtures.js  # orchestration — the fixture dependency chain
+  login/  admin/  pim/      # specifications only
+scripts/generateTestData.js # regenerates testData.xlsx
+docs/                       # TEST_PLAN.md, TEST_CASES.md
 ```
 
+## Fixture dependency chain
+Fixtures declare their prerequisites, so a spec asks only for the deepest page
+object it needs and Playwright resolves everything above it:
+
+```
+page -> loginPage -> dashboardPage -> adminPage
+                                   -> pimPage
+```
+
+`dashboardPage` depends on `loginPage` and performs the authentication, so every
+module spec starts from a logged-in session without repeating login steps.
+Specs never construct a page object themselves.
+
+## Test data (Excel)
+`tests/data/testData.xlsx` is the data-driven source of truth. Each sheet drives
+a scenario group and **one test is generated per row**, with the row's
+`testCaseId` becoming the test title prefix.
+
+| Sheet | Drives |
+|---|---|
+| `LoginNegative` | Negative login scenarios |
+| `AdminUserSearch` | Admin user-search scenarios |
+| `PimEmployeeSearch` | PIM employee-search scenarios |
+| `ExpectedMessages` | Shared expected UI copy (key/value) |
+
+A binary `.xlsx` diffs poorly in git, so the authoring source is
+`scripts/generateTestData.js`:
+```bash
+npm run data:generate
+```
+Edit that script (or the workbook directly in Excel) to add scenarios — no spec
+changes required.
+
+Valid login credentials are the one exception: they come from `.env` via
+`tests/config/environment.js`, so real credentials are never committed.
+
+## Configuration
+`tests/config/environment.js` is the single source of truth for `BASE_URL` and
+every route path. `playwright.config.js` imports `environment.baseUrl` from it
+rather than reading `process.env` itself, so the URL and its fallback are
+defined in exactly one place.
+
 ## Playwright CLI & MCP agent
-- **CLI:** `@playwright/test` is a local devDependency; run it via `npx playwright <command>`
-  (e.g. `npx playwright --version`, `npx playwright codegen <url>`).
-- **MCP agent:** `@playwright/mcp` is installed as a local devDependency and registered in
-  `.mcp.json`, so MCP-capable clients (like this one) can drive a real browser against the
-  app for exploration/debugging. Run it standalone with `npm run mcp` if needed.
+- **CLI:** `@playwright/test` is a local devDependency — run it via
+  `npx playwright <command>` so the pinned version is used.
+- **MCP agent:** registered in `.mcp.json`, letting an MCP-enabled client drive
+  a real browser against the app to confirm selectors before writing a page
+  object.
 
 ## CI
-GitHub Actions workflow at `.github/workflows/playwright.yml` runs the full suite
-on every push/PR to `main`/`master` and uploads the HTML report as an artifact.
+`.github/workflows/playwright.yml` runs the full suite on every push/PR to
+`main` and uploads the HTML report as an artifact.
