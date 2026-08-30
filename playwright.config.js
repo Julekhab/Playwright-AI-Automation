@@ -1,10 +1,10 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test');
-const { environment } = require('./tests/config/environment');
+const { environment } = require('./config/environment');
 
 /**
  * `baseUrl` (and the `dotenv` load behind it) comes from
- * tests/config/environment.js — the single source of truth. This file
+ * config/environment.js — the single source of truth. This file
  * deliberately does not read `process.env.BASE_URL` itself, so the URL and its
  * fallback are defined in exactly one place.
  *

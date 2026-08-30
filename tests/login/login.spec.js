@@ -1,6 +1,6 @@
-const { test, expect } = require('../fixtures/testFixtures');
-const { invalidLoginScenarios, expectedMessages } = require('../data/testData');
-const { routes } = require('../config/environment');
+const { test, expect } = require('../../fixtures/testFixtures');
+const { invalidLoginScenarios, expectedMessages } = require('../../data/testData');
+const { routes } = require('../../config/environment');
 
 test.describe('OrangeHRM Login', () => {
   test('TC_LOGIN_01 - login page renders all required elements', async ({ loginPage }) => {
@@ -18,7 +18,7 @@ test.describe('OrangeHRM Login', () => {
     expect(await dashboardPage.getCurrentUrl()).toContain(routes.dashboard);
   });
 
-  // Data-driven from the LoginNegative sheet of tests/data/testData.xlsx.
+  // Data-driven from the LoginNegative sheet of data/testData.xlsx.
   invalidLoginScenarios.forEach((scenario) => {
     test(`${scenario.testCaseId} - login fails: ${scenario.scenario}`, async ({ loginPage }) => {
       await loginPage.login({ username: scenario.username, password: scenario.password });

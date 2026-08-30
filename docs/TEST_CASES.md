@@ -4,7 +4,7 @@
 **Modules covered:** Authentication (Login), Admin › User Management, PIM › Employee List
 
 Rows marked **DDT** are generated at run time from a sheet in
-[`tests/data/testData.xlsx`](../tests/data/testData.xlsx) — one test per data row.
+[`data/testData.xlsx`](../data/testData.xlsx) — one test per data row.
 
 ---
 

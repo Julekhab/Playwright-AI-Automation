@@ -2,7 +2,7 @@ const path = require('path');
 const XLSX = require('xlsx');
 
 /**
- * Regenerates `tests/data/testData.xlsx` from the definitions below.
+ * Regenerates `data/testData.xlsx` from the definitions below.
  *
  * The workbook is the data-driven source of truth for the suite, but a binary
  * .xlsx diffs poorly in git — so the authoring format lives here in plain text
@@ -89,7 +89,7 @@ const buildWorkbook = () => {
   return workbook;
 };
 
-const outputPath = path.join(__dirname, '..', 'tests', 'data', 'testData.xlsx');
+const outputPath = path.join(__dirname, '..', 'data', 'testData.xlsx');
 XLSX.writeFile(buildWorkbook(), outputPath);
 console.log(`Wrote ${outputPath}`);
 console.log(`Sheets: ${Object.keys(sheets).join(', ')}`);

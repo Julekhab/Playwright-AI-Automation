@@ -1,6 +1,6 @@
-const { test, expect } = require('../fixtures/testFixtures');
-const { adminSearchScenarios, expectedMessages } = require('../data/testData');
-const { routes } = require('../config/environment');
+const { test, expect } = require('../../fixtures/testFixtures');
+const { adminSearchScenarios, expectedMessages } = require('../../data/testData');
+const { routes } = require('../../config/environment');
 
 test.describe('Admin - User Management', () => {
   test('TC_ADMIN_01 - admin module loads from the dashboard side menu', async ({ adminPage }) => {
@@ -25,7 +25,7 @@ test.describe('Admin - User Management', () => {
     );
   });
 
-  // Data-driven from the AdminUserSearch sheet of tests/data/testData.xlsx.
+  // Data-driven from the AdminUserSearch sheet of data/testData.xlsx.
   adminSearchScenarios.forEach((scenario) => {
     test(`${scenario.testCaseId} - ${scenario.scenario}`, async ({ adminPage }) => {
       await adminPage.searchByUsername(scenario.username);

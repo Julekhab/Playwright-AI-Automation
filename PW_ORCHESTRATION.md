@@ -40,24 +40,33 @@ npm run format
 ```
 
 ## Project structure
-Everything lives under `tests/`, with page classes kept separate from the
-specifications that use them.
+Strict Page Object Model separation: `tests/` contains **only** specifications.
+Page classes and all supporting code live in their own top-level folders.
 
 ```
-tests/
-  config/environment.js     # single source of truth for env vars + route paths
-  data/testData.xlsx        # data-driven test data (edit in Excel)
-  data/excelReader.js       # synchronous sheet reader
-  data/testData.js          # accessors over the sheets
-  pages/                    # page objects only
-    basePage.js             #   navigation + label-based field helpers
-    moduleListPage.js       #   shared search/table behavior for list screens
-    loginPage.js  dashboardPage.js  adminPage.js  pimPage.js
-  fixtures/testFixtures.js  # orchestration — the fixture dependency chain
-  login/  admin/  pim/      # specifications only
-scripts/generateTestData.js # regenerates testData.xlsx
+pages/                      # page objects and locators — no spec logic
+  basePage.js               #   navigation + label-based field helpers
+  moduleListPage.js         #   shared search/table behavior for list screens
+  loginPage.js  dashboardPage.js  adminPage.js  pimPage.js
+fixtures/testFixtures.js    # orchestration — the fixture dependency chain
+data/
+  testData.xlsx             # data-driven test data (edit in Excel)
+  excelReader.js            # synchronous sheet reader
+  testData.js               # accessors over the sheets
+config/environment.js       # single source of truth for env vars + route paths
+
+tests/                      # specifications ONLY — no locators, no page classes
+  login/login.spec.js
+  admin/adminUserManagement.spec.js
+  pim/pimEmployeeList.spec.js
+
+scripts/generateTestData.js # regenerates data/testData.xlsx
 docs/                       # TEST_PLAN.md, TEST_CASES.md
 ```
+
+A spec imports only `test`/`expect` from `fixtures/`, its data from `data/`, and
+route paths from `config/`. It never imports a page class directly — fixtures
+construct those.
 
 ## Fixture dependency chain
 Every page fixture declares `loginPage` explicitly, so each one states its own
@@ -79,7 +88,7 @@ A spec therefore asks only for the deepest page object it needs, and never
 constructs a page object itself.
 
 ## Test data (Excel)
-`tests/data/testData.xlsx` is the data-driven source of truth. Each sheet drives
+`data/testData.xlsx` is the data-driven source of truth. Each sheet drives
 a scenario group and **one test is generated per row**, with the row's
 `testCaseId` becoming the test title prefix.
 
@@ -99,10 +108,10 @@ Edit that script (or the workbook directly in Excel) to add scenarios — no spe
 changes required.
 
 Valid login credentials are the one exception: they come from `.env` via
-`tests/config/environment.js`, so real credentials are never committed.
+`config/environment.js`, so real credentials are never committed.
 
 ## Configuration
-`tests/config/environment.js` is the single source of truth for `BASE_URL` and
+`config/environment.js` is the single source of truth for `BASE_URL` and
 every route path. `playwright.config.js` imports `environment.baseUrl` from it
 rather than reading `process.env` itself, so the URL and its fallback are
 defined in exactly one place.

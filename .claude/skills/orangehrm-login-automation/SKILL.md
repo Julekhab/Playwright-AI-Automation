@@ -15,25 +15,31 @@ tests and page objects are added consistently instead of ad hoc.
   `.env`, see `.env.example`).
 
 ## Project layout
-Everything lives under `tests/` — there is intentionally no `src/`. Page classes
-are still separated from specifications: pages in `tests/pages`, specs in
-`tests/<module>/`.
+Strict POM separation: `tests/` holds **only** `.spec.js` files. Page classes and
+supporting code live in their own top-level folders. There is intentionally no
+`src/` directory — do not create one.
 
 ```
-tests/
-  config/environment.js    # single source of truth for env + route paths
-  data/testData.xlsx       # data-driven source of truth (edit in Excel)
-  data/excelReader.js      # sync sheet reader
-  data/testData.js         # typed accessors over the sheets
-  pages/                   # page objects — no spec logic here
-    basePage.js            #   shared navigation + label-based field helpers
-    moduleListPage.js      #   shared "searchable record list" behavior
-    loginPage.js dashboardPage.js adminPage.js pimPage.js
-  fixtures/testFixtures.js # orchestration: the fixture dependency chain
-  login/ admin/ pim/       # specs only
-scripts/generateTestData.js# regenerates testData.xlsx
+pages/                     # page objects — no spec logic here
+  basePage.js              #   shared navigation + label-based field helpers
+  moduleListPage.js        #   shared "searchable record list" behavior
+  loginPage.js dashboardPage.js adminPage.js pimPage.js
+fixtures/testFixtures.js   # orchestration: the fixture dependency chain
+data/testData.xlsx         # data-driven source of truth (edit in Excel)
+data/excelReader.js        # sync sheet reader
+data/testData.js           # typed accessors over the sheets
+config/environment.js      # single source of truth for env + route paths
+
+tests/                     # specifications ONLY
+  login/ admin/ pim/
+
+scripts/generateTestData.js# regenerates data/testData.xlsx
 docs/                      # TEST_PLAN.md, TEST_CASES.md
 ```
+
+Specs live two levels deep (`tests/<module>/x.spec.js`), so they import support
+code with `../../` — e.g. `require('../../fixtures/testFixtures')`. A spec never
+imports a page class directly; fixtures construct those.
 
 ## Fixture dependency chain
 Every page fixture declares `loginPage` explicitly, so each states its own
@@ -55,9 +61,9 @@ Re-declaring `loginPage` in the module fixtures is free: Playwright
 instantiates each fixture once per test and caches it, so all of them resolve
 to the same `LoginPage` instance and only one login is ever performed.
 
-Because a fixture parameter list is declarative, `tests/fixtures/**` is linted
-with `no-unused-vars: { args: 'none' }` — naming a dependency you never read is
-how a fixture states a prerequisite, not a mistake to fix by faking usage.
+Because a fixture parameter list is declarative, `fixtures/**` is linted with
+`no-unused-vars: { args: 'none' }` — naming a dependency you never read is how a
+fixture states a prerequisite, not a mistake to fix by faking usage.
 
 Because `dashboardPage` authenticates, a spec that needs an *unauthenticated*
 page must depend on `loginPage` only. Requesting `dashboardPage` in a negative
@@ -86,7 +92,7 @@ login test would log in before the test body runs.
 ## Working with the Excel test data
 - Sheets: `LoginNegative`, `AdminUserSearch`, `PimEmployeeSearch`,
   `ExpectedMessages` (a key/value sheet).
-- Read synchronously via `tests/data/excelReader.js` — Playwright collects tests
+- Read synchronously via `data/excelReader.js` — Playwright collects tests
   synchronously, so data-driven `test()` generation cannot await an async read.
   This is why the project uses SheetJS rather than the async-only ExcelJS.
 - SheetJS is installed from the official CDN tarball
@@ -98,12 +104,12 @@ login test would log in before the test body runs.
 
 ## Adding a new test
 1. Add the case to `docs/TEST_CASES.md` with a unique ID.
-2. If a new page is involved, add `tests/pages/<name>Page.js` (extend
+2. If a new page is involved, add `pages/<name>Page.js` (extend
    `ModuleListPage` for a list screen, otherwise `BasePage`), then register a
-   fixture in `tests/fixtures/testFixtures.js` declaring its prerequisite.
+   fixture in `fixtures/testFixtures.js` declaring its prerequisite.
 3. Add data rows to `scripts/generateTestData.js` and run `npm run data:generate`.
 4. Write the spec in `tests/<module>/`, importing `test`/`expect` from
-   `../fixtures/testFixtures`.
+   `../../fixtures/testFixtures`.
 5. Run `npm run lint && npm test`.
 
 ## Commands

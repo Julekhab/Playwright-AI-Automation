@@ -37,9 +37,9 @@ and filtering.
   negative/boundary testing (empty fields, non-existent records), and
   data-driven repetition of the same flow across multiple data rows.
 - **Architecture:** Page Object Model with orchestrated Playwright fixtures.
-  Page classes live in [`tests/pages`](../tests/pages), separate from the
+  Page classes live in [`pages`](../pages), separate from the
   specifications in `tests/<module>/`. Fixtures
-  ([`tests/fixtures`](../tests/fixtures)) form an explicit prerequisite chain:
+  ([`fixtures`](../fixtures)) form an explicit prerequisite chain:
 
   ```
   page -> loginPage -> dashboardPage -> adminPage
@@ -48,7 +48,7 @@ and filtering.
 
   A spec declares only the deepest page it needs; authentication and navigation
   are resolved automatically by the fixture it depends on.
-- **Data:** Data-driven from [`tests/data/testData.xlsx`](../tests/data/testData.xlsx).
+- **Data:** Data-driven from [`data/testData.xlsx`](../data/testData.xlsx).
   Each sheet drives one scenario group and one test is generated per row. The
   valid credential pair is the single exception — it is environment-driven via
   `.env` (see `.env.example`) so real credentials are never committed.
@@ -59,13 +59,13 @@ and filtering.
 | Application URL | https://opensource-demo.orangehrmlive.com |
 | Browsers | Chromium, Firefox, WebKit (configured as Playwright projects) |
 | Framework | Playwright Test + JavaScript (CommonJS) |
-| Test data | `tests/data/testData.xlsx`; credentials from `.env` |
+| Test data | `data/testData.xlsx`; credentials from `.env` |
 | CI | GitHub Actions (`.github/workflows/playwright.yml`) |
 
 ## 6. Entry Criteria
 - Application is reachable and returns HTTP 200.
 - Node.js, npm dependencies and Playwright browsers are installed.
-- `tests/data/testData.xlsx` is present (regenerate with `npm run data:generate`).
+- `data/testData.xlsx` is present (regenerate with `npm run data:generate`).
 
 ## 7. Exit Criteria
 - 100% of planned test cases executed across all three browser projects.

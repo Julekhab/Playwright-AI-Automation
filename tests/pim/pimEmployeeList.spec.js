@@ -1,6 +1,6 @@
-const { test, expect } = require('../fixtures/testFixtures');
-const { pimSearchScenarios, expectedMessages } = require('../data/testData');
-const { routes } = require('../config/environment');
+const { test, expect } = require('../../fixtures/testFixtures');
+const { pimSearchScenarios, expectedMessages } = require('../../data/testData');
+const { routes } = require('../../config/environment');
 
 test.describe('PIM - Employee List', () => {
   test('TC_PIM_01 - pim module loads from the dashboard side menu', async ({ pimPage }) => {
@@ -25,7 +25,7 @@ test.describe('PIM - Employee List', () => {
     );
   });
 
-  // Data-driven from the PimEmployeeSearch sheet of tests/data/testData.xlsx.
+  // Data-driven from the PimEmployeeSearch sheet of data/testData.xlsx.
   pimSearchScenarios.forEach((scenario) => {
     test(`${scenario.testCaseId} - ${scenario.scenario}`, async ({ pimPage }) => {
       await pimPage.searchByEmployeeId(scenario.employeeId);
