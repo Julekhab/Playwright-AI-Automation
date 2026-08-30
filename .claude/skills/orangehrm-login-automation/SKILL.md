@@ -90,8 +90,18 @@ login test would log in before the test body runs.
   in the same module.
 
 ## Working with the Excel test data
-- Sheets: `LoginNegative`, `AdminUserSearch`, `PimEmployeeSearch`,
-  `ExpectedMessages` (a key/value sheet).
+- Sheets: `LoginNegative`, `LoginValidation`, `AdminUserSearch`,
+  `AdminRoleFilter`, `PimEmployeeSearch`, `ExpectedColumns`, plus the key/value
+  sheets `TestInputs` and `ExpectedMessages`.
+- **No test data belongs in a spec.** Column contracts, filter values, filler
+  inputs and expected copy all live in the workbook; a spec holds only its
+  title, the flow and the assertions. If you are about to type a quoted value
+  into a spec, add it to a sheet instead.
+- `ExpectedColumns` stores each module's columns as one comma-separated cell so
+  it stays editable in Excel; `data/testData.js` splits it back into an array.
+- Numeric columns (e.g. `expectedMessageCount`) come back as numbers and
+  text columns as strings — keep ids like `999999999` authored as JS strings in
+  the generator so `fill()` receives a string.
 - Read synchronously via `data/excelReader.js` — Playwright collects tests
   synchronously, so data-driven `test()` generation cannot await an async read.
   This is why the project uses SheetJS rather than the async-only ExcelJS.

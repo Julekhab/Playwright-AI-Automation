@@ -95,9 +95,18 @@ a scenario group and **one test is generated per row**, with the row's
 | Sheet | Drives |
 |---|---|
 | `LoginNegative` | Negative login scenarios |
-| `AdminUserSearch` | Admin user-search scenarios |
+| `LoginValidation` | Required-field cases + their expected message count |
+| `AdminUserSearch` | Admin username-search scenarios |
+| `AdminRoleFilter` | Admin user-role filtering (one row per role) |
 | `PimEmployeeSearch` | PIM employee-search scenarios |
+| `ExpectedColumns` | Each module's table column contract |
+| `TestInputs` | Throwaway input values (key/value) |
 | `ExpectedMessages` | Shared expected UI copy (key/value) |
+
+No test data is hard-coded in a spec: column contracts, filter values, filler
+inputs and expected copy all come from the workbook. A spec contains only its
+title, the flow, and the assertions. Adding a role to `AdminRoleFilter` or a
+row to `LoginValidation` adds a fully traceable test with no code change.
 
 A binary `.xlsx` diffs poorly in git, so the authoring source is
 `scripts/generateTestData.js`:

@@ -11,7 +11,7 @@ Rows marked **DDT** are generated at run time from a sheet in
 ## Login
 
 **Automated in:** [`tests/login/login.spec.js`](../tests/login/login.spec.js)
-**Data source:** `LoginNegative` sheet
+**Data sources:** `LoginNegative`, `LoginValidation`, `TestInputs`, `ExpectedMessages` sheets
 
 | ID | Title | Preconditions | Steps | Expected Result | Priority | Automated |
 |---|---|---|---|---|---|---|
@@ -20,9 +20,9 @@ Rows marked **DDT** are generated at run time from a sheet in
 | TC_LOGIN_03 | Login fails with invalid username + invalid password | On login page | 1. Enter unregistered username<br>2. Enter any password<br>3. Click Login | "Invalid credentials" alert; user stays on the login page | Critical | Yes (DDT) |
 | TC_LOGIN_04 | Login fails with valid username + invalid password | On login page | 1. Enter username `Admin`<br>2. Enter a wrong password<br>3. Click Login | "Invalid credentials" alert; user stays on the login page | Critical | Yes (DDT) |
 | TC_LOGIN_05 | Login rejects injection-style input | On login page | 1. Enter `' OR '1'='1` as username<br>2. Enter any password<br>3. Click Login | Rejected with "Invalid credentials"; no navigation or error leak | Medium | Yes (DDT) |
-| TC_LOGIN_06 | Validation error when username is empty | On login page | 1. Leave username blank<br>2. Enter a password<br>3. Click Login | One "Required" message shown; no navigation | High | Yes |
-| TC_LOGIN_07 | Validation error when password is empty | On login page | 1. Enter a username<br>2. Leave password blank<br>3. Click Login | One "Required" message shown; no navigation | High | Yes |
-| TC_LOGIN_08 | Validation error when both fields are empty | On login page | 1. Leave both blank<br>2. Click Login | Two "Required" messages shown; no navigation | High | Yes |
+| TC_LOGIN_06 | Validation error when username is empty | On login page | 1. Leave username blank<br>2. Enter a password<br>3. Click Login | One "Required" message shown; no navigation | High | Yes (DDT) |
+| TC_LOGIN_07 | Validation error when password is empty | On login page | 1. Enter a username<br>2. Leave password blank<br>3. Click Login | One "Required" message shown; no navigation | High | Yes (DDT) |
+| TC_LOGIN_08 | Validation error when both fields are empty | On login page | 1. Leave both blank<br>2. Click Login | Two "Required" messages shown; no navigation | High | Yes (DDT) |
 | TC_LOGIN_09 | Password field masks input | On login page | 1. Type into the password field | Field `type` attribute is `password` | Medium | Yes |
 | TC_LOGIN_10 | "Forgot your password?" opens the reset page | On login page | 1. Click "Forgot your password?" | Navigated to `requestPasswordResetCode` | Medium | Yes |
 | TC_LOGIN_11 | Logout returns the user to the login page | Logged in | 1. Open user dropdown<br>2. Click Logout | Redirected back to the login page; Login button visible | Medium | Yes |
@@ -32,7 +32,7 @@ Rows marked **DDT** are generated at run time from a sheet in
 ## Admin › User Management
 
 **Automated in:** [`tests/admin/adminUserManagement.spec.js`](../tests/admin/adminUserManagement.spec.js)
-**Data source:** `AdminUserSearch` sheet
+**Data sources:** `AdminUserSearch`, `AdminRoleFilter`, `ExpectedColumns`, `TestInputs` sheets
 
 | ID | Title | Preconditions | Steps | Expected Result | Priority | Automated |
 |---|---|---|---|---|---|---|
@@ -41,16 +41,17 @@ Rows marked **DDT** are generated at run time from a sheet in
 | TC_ADMIN_03 | System users table exposes the expected columns | On Admin page | 1. Read the table header row | Columns include Username, User Role, Employee Name, Status | Medium | Yes |
 | TC_ADMIN_04 | Existing username returns at least one record | On Admin page | 1. Enter an existing username<br>2. Click Search | Results contain a row whose Username matches the search term | High | Yes (DDT) |
 | TC_ADMIN_05 | Unknown username returns no records | On Admin page | 1. Enter a non-existent username<br>2. Click Search | "No Records Found" is shown and the table has zero rows | High | Yes (DDT) |
-| TC_ADMIN_06 | Filtering by user role returns only that role | On Admin page | 1. Select User Role = Admin<br>2. Click Search | Every returned row's User Role cell reads "Admin" | High | Yes |
+| TC_ADMIN_06 | Filtering by the Admin role returns only Admin users | On Admin page | 1. Select User Role = Admin<br>2. Click Search | Every returned row's User Role cell reads "Admin" | High | Yes (DDT) |
 | TC_ADMIN_07 | Reset clears the username filter | On Admin page | 1. Type into the Username filter<br>2. Click Reset | Username filter is emptied | Medium | Yes |
 | TC_ADMIN_08 | Reported record count is consistent with rendered rows | On Admin page | 1. Read the "(N) Records Found" banner<br>2. Count the rendered rows | Banner reports a positive total that is >= the rows rendered on the page | Medium | Yes |
+| TC_ADMIN_09 | Filtering by the ESS role returns only ESS users | On Admin page | 1. Select User Role = ESS<br>2. Click Search | Every returned row's User Role cell reads "ESS" | High | Yes (DDT) |
 
 ---
 
 ## PIM › Employee List
 
 **Automated in:** [`tests/pim/pimEmployeeList.spec.js`](../tests/pim/pimEmployeeList.spec.js)
-**Data source:** `PimEmployeeSearch` sheet
+**Data sources:** `PimEmployeeSearch`, `ExpectedColumns`, `TestInputs` sheets
 
 | ID | Title | Preconditions | Steps | Expected Result | Priority | Automated |
 |---|---|---|---|---|---|---|

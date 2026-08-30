@@ -49,9 +49,12 @@ and filtering.
   A spec declares only the deepest page it needs; authentication and navigation
   are resolved automatically by the fixture it depends on.
 - **Data:** Data-driven from [`data/testData.xlsx`](../data/testData.xlsx).
-  Each sheet drives one scenario group and one test is generated per row. The
-  valid credential pair is the single exception — it is environment-driven via
-  `.env` (see `.env.example`) so real credentials are never committed.
+  Each sheet drives one scenario group and one test is generated per row; column
+  contracts, filter values, filler inputs and expected UI copy are all sourced
+  from the workbook rather than hard-coded in specs, so scenarios can be added
+  or adjusted without touching code. The valid credential pair is the single
+  exception — it is environment-driven via `.env` (see `.env.example`) so real
+  credentials are never committed.
 
 ## 5. Test Environment
 | Item | Detail |

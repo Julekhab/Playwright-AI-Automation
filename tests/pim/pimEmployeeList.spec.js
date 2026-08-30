@@ -1,5 +1,10 @@
 const { test, expect } = require('../../fixtures/testFixtures');
-const { pimSearchScenarios, expectedMessages } = require('../../data/testData');
+const {
+  pimSearchScenarios,
+  expectedColumns,
+  testInputs,
+  expectedMessages,
+} = require('../../data/testData');
 const { routes } = require('../../config/environment');
 
 test.describe('PIM - Employee List', () => {
@@ -20,9 +25,7 @@ test.describe('PIM - Employee List', () => {
     await expect(pimPage.tableRows.first()).toBeVisible();
     const headers = await pimPage.getColumnHeaderTexts();
 
-    expect(headers).toEqual(
-      expect.arrayContaining(['Id', 'Last Name', 'Job Title', 'Employment Status', 'Sub Unit'])
-    );
+    expect(headers).toEqual(expect.arrayContaining(expectedColumns.PIM));
   });
 
   // Data-driven from the PimEmployeeSearch sheet of data/testData.xlsx.
@@ -47,7 +50,7 @@ test.describe('PIM - Employee List', () => {
     await expect(pimPage.tableRows.first()).toBeVisible();
     const initialCount = await pimPage.getReportedRecordCount();
 
-    await pimPage.searchByEmployeeId('999999999');
+    await pimPage.searchByEmployeeId(testInputs.pimNonExistentEmployeeId);
     await expect(pimPage.noRecordsMessage).toBeVisible();
 
     await pimPage.reset();

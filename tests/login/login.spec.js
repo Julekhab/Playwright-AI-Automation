@@ -1,5 +1,10 @@
 const { test, expect } = require('../../fixtures/testFixtures');
-const { invalidLoginScenarios, expectedMessages } = require('../../data/testData');
+const {
+  invalidLoginScenarios,
+  loginValidationScenarios,
+  testInputs,
+  expectedMessages,
+} = require('../../data/testData');
 const { routes } = require('../../config/environment');
 
 test.describe('OrangeHRM Login', () => {
@@ -29,31 +34,25 @@ test.describe('OrangeHRM Login', () => {
     });
   });
 
-  test('TC_LOGIN_06 - validation error when username is empty', async ({ loginPage }) => {
-    await loginPage.fillPassword('anyPassword123');
-    await loginPage.submit();
+  // Data-driven from the LoginValidation sheet of data/testData.xlsx. The three
+  // required-field cases share one flow, so the field values and the expected
+  // message count are the data rather than three near-identical tests.
+  loginValidationScenarios.forEach((scenario) => {
+    test(`${scenario.testCaseId} - validation error when ${scenario.scenario}`, async ({
+      loginPage,
+    }) => {
+      await loginPage.login({ username: scenario.username, password: scenario.password });
 
-    await expect(loginPage.requiredFieldMessages).toHaveCount(1);
-    await expect(loginPage.requiredFieldMessages.first()).toHaveText(
-      expectedMessages.requiredField
-    );
-  });
-
-  test('TC_LOGIN_07 - validation error when password is empty', async ({ loginPage }) => {
-    await loginPage.fillUsername('anyUser');
-    await loginPage.submit();
-
-    await expect(loginPage.requiredFieldMessages).toHaveCount(1);
-  });
-
-  test('TC_LOGIN_08 - validation error when both fields are empty', async ({ loginPage }) => {
-    await loginPage.submit();
-
-    await expect(loginPage.requiredFieldMessages).toHaveCount(2);
+      await expect(loginPage.requiredFieldMessages).toHaveCount(scenario.expectedMessageCount);
+      await expect(loginPage.requiredFieldMessages.first()).toHaveText(
+        expectedMessages.requiredField
+      );
+      expect(await loginPage.getCurrentUrl()).toContain(routes.login);
+    });
   });
 
   test('TC_LOGIN_09 - password field masks input', async ({ loginPage }) => {
-    await loginPage.fillPassword('anyValue123');
+    await loginPage.fillPassword(testInputs.genericPassword);
 
     expect(await loginPage.getPasswordInputType()).toBe('password');
   });

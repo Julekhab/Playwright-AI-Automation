@@ -1,11 +1,17 @@
 const { test, expect } = require('../../fixtures/testFixtures');
-const { adminSearchScenarios, expectedMessages } = require('../../data/testData');
+const {
+  adminSearchScenarios,
+  adminRoleFilterScenarios,
+  expectedColumns,
+  testInputs,
+  expectedMessages,
+} = require('../../data/testData');
 const { routes } = require('../../config/environment');
 
 test.describe('Admin - User Management', () => {
   test('TC_ADMIN_01 - admin module loads from the dashboard side menu', async ({ adminPage }) => {
     await expect(adminPage.topbarHeading).toHaveText(expectedMessages.adminHeading);
-    await expect(adminPage.topbarSubHeading).toHaveText('User Management');
+    await expect(adminPage.topbarSubHeading).toHaveText(expectedMessages.adminSubHeading);
     expect(await adminPage.getCurrentUrl()).toContain(routes.admin);
   });
 
@@ -20,9 +26,7 @@ test.describe('Admin - User Management', () => {
     await expect(adminPage.tableRows.first()).toBeVisible();
     const headers = await adminPage.getColumnHeaderTexts();
 
-    expect(headers).toEqual(
-      expect.arrayContaining(['Username', 'User Role', 'Employee Name', 'Status'])
-    );
+    expect(headers).toEqual(expect.arrayContaining(expectedColumns.Admin));
   });
 
   // Data-driven from the AdminUserSearch sheet of data/testData.xlsx.
@@ -42,25 +46,28 @@ test.describe('Admin - User Management', () => {
     });
   });
 
-  test('TC_ADMIN_06 - filtering by user role returns only that role', async ({ adminPage }) => {
-    await adminPage.filterByUserRole('Admin');
-    await adminPage.search();
+  // Data-driven from the AdminRoleFilter sheet of data/testData.xlsx.
+  adminRoleFilterScenarios.forEach((scenario) => {
+    test(`${scenario.testCaseId} - ${scenario.scenario}`, async ({ adminPage }) => {
+      await adminPage.filterByUserRole(scenario.role);
+      await adminPage.search();
 
-    await expect(adminPage.tableRows.first()).toBeVisible();
+      await expect(adminPage.tableRows.first()).toBeVisible();
 
-    // Polled so the check retries until the filtered result set has replaced
-    // the unfiltered one, rather than reading a half-updated table once.
-    await expect
-      .poll(async () => {
-        const roles = await adminPage.getUserRoleColumnTexts();
-        return roles.length > 0 && roles.every((role) => role === 'Admin');
-      })
-      .toBe(true);
+      // Polled so the check retries until the filtered result set has replaced
+      // the unfiltered one, rather than reading a half-updated table once.
+      await expect
+        .poll(async () => {
+          const roles = await adminPage.getUserRoleColumnTexts();
+          return roles.length > 0 && roles.every((role) => role === scenario.role);
+        })
+        .toBe(true);
+    });
   });
 
   test('TC_ADMIN_07 - reset clears the username filter', async ({ adminPage }) => {
-    await adminPage.filterByUsername('SomeUserToClear');
-    await expect(adminPage.usernameFilter).toHaveValue('SomeUserToClear');
+    await adminPage.filterByUsername(testInputs.adminResetFilterValue);
+    await expect(adminPage.usernameFilter).toHaveValue(testInputs.adminResetFilterValue);
 
     await adminPage.reset();
 
