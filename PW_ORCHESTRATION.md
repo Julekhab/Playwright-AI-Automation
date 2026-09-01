@@ -10,7 +10,7 @@ chain, and Excel-driven test data.
   via `.env` (see `.env.example`) — never hard-coded in a spec
 - **Test plan:** [docs/TEST_PLAN.md](docs/TEST_PLAN.md)
 - **Test cases:** [docs/TEST_CASES.md](docs/TEST_CASES.md)
-- **Coding standards:** [.claude/skills/orangehrm-login-automation/SKILL.md](.claude/skills/orangehrm-login-automation/SKILL.md)
+- **Coding standards:** [.claude/skills/clean-code-standards/SKILL.md](.claude/skills/clean-code-standards/SKILL.md)
   — Clean Code, camelCase and DRY rules for writing/refactoring code here
 
 ## Setup
@@ -185,7 +185,7 @@ defined once and referenced by name rather than repeated as a string.
   [docs/TEST_CASES.md](docs/TEST_CASES.md). IDs must be unique across static and
   data-driven tests in the same module.
 - For naming, Clean Code and DRY rules, see the
-  [coding standards skill](.claude/skills/orangehrm-login-automation/SKILL.md).
+  [coding standards skill](.claude/skills/clean-code-standards/SKILL.md).
 
 ## Adding a new test
 1. Add the case to [docs/TEST_CASES.md](docs/TEST_CASES.md) with a unique ID.

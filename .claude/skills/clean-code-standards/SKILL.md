@@ -1,5 +1,5 @@
 ---
-name: orangehrm-login-automation
+name: clean-code-standards
 description: Apply Clean Code, camelCase naming, and the DRY principle when writing or refactoring JavaScript/Playwright code in this project. Use when adding a spec, page object, helper, or fixture, or when asked to clean up / refactor existing code.
 ---
 
