@@ -63,7 +63,8 @@ pages/                      # page objects and locators — no spec logic
   loginPage.js  dashboardPage.js  adminPage.js  pimPage.js
 fixtures/testFixtures.js    # orchestration — the fixture dependency chain
 data/
-  testData.xlsx             # data-driven test data (edit in Excel)
+  testData.xlsx             # data-driven test data (the file tests read)
+  testData.md               # generated readable mirror of the workbook
   excelReader.js            # synchronous sheet reader
   testData.js               # accessors over the sheets
 config/environment.js       # single source of truth for env vars + route paths
@@ -134,14 +135,29 @@ inputs and expected copy all come from the workbook. Adding a role to
 `AdminRoleFilter` or a row to `LoginValidation` adds a fully traceable test with
 no code change.
 
+### Reading it without Excel
+A `.xlsx` is a binary zip — an editor cannot display it and git cannot diff it.
+So `npm run data:generate` also writes **[`data/testData.md`](data/testData.md)**,
+a Markdown mirror of every sheet. Read or review that; the workbook stays the
+file the tests load. (To view the `.xlsx` itself in VS Code you need a
+spreadsheet-viewer extension.)
+
+Opened in Excel, the workbook has a frozen bold header row, sized columns,
+filters, zebra striping and a leading **README** sheet explaining that it is
+generated.
+
 **Mechanics worth knowing:**
-- Sheets are read **synchronously** via `data/excelReader.js`. Playwright
-  collects tests synchronously, so data-driven `test()` generation cannot await
-  an async read — which is why this project uses SheetJS rather than the
-  async-only ExcelJS.
+- **Writing uses ExcelJS; reading uses SheetJS.** The two libraries are split on
+  purpose. The reader must be **synchronous** — Playwright collects tests
+  synchronously, so data-driven `test()` generation cannot await an async read,
+  and ExcelJS is async-only. The writer is a standalone script where async is
+  fine, and ExcelJS can style cells whereas SheetJS's community build cannot.
 - SheetJS is installed from the official CDN tarball (`https://cdn.sheetjs.com/…`),
   not from npm: the npm-hosted `xlsx@0.18.5` carries prototype-pollution and
   ReDoS advisories.
+- ExcelJS pins a `uuid` release affected by GHSA-w5hq-g745-h8pq, so
+  `package.json` carries an `overrides` entry forcing `uuid@^11.1.1`. That keeps
+  `npm audit` at zero findings — check it still does if you bump ExcelJS.
 - `ExpectedColumns` stores each module's columns as one comma-separated cell so
   it stays editable in Excel; `data/testData.js` splits it back into an array.
 - Numeric cells come back as numbers (`expectedMessageCount`) and text cells as
